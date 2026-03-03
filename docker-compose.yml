@@ -1,0 +1,52 @@
+version: "3.8"
+
+services:
+  keycloak-db:
+    image: postgres:15
+    container_name: keycloak-db
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: strongpass
+    ports:
+      - "5433:5432"
+    volumes:
+      - keycloak-data:/var/lib/postgresql/data
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: keycloak
+    command:
+      - start-dev
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: strongpass
+
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin123
+
+    ports:
+      - "8080:8080"
+    depends_on:
+      - keycloak-db
+
+  krakend:
+    image: devopsfaith/krakend:2.4
+    container_name: krakend
+    ports:
+      - "8000:8080"
+    volumes:
+      - ./krakend.json:/etc/krakend/krakend.json
+    depends_on:
+      - go-api
+  go-api:
+    build: .        # folder containing main.go & Dockerfile
+    container_name: go-api
+    ports:
+      - "3000:3000"
+    restart: always
+
+volumes:
+  keycloak-data:
